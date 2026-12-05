@@ -1,0 +1,9 @@
+Material_ID,Material_Name,Unit,Reorder_Level_Kg,Supplier
+RM001,"ABS Natural",Kg,1500.00,"PolyChem India"
+RM002,"PP Natural",Kg,1200.00,"Prime Polymers"
+RM003,Polycarbonate,Kg,1000.00,TechPlast
+RM004,"ABS Black",Kg,1000.00,"PolyChem India"
+RM005,"ABS White",Kg,1000.00,ColorPlast
+RM006,"PP Black",Kg,800.00,"Prime Polymers"
+RM007,"PC Clear",Kg,700.00,TechPlast
+RM008,"Masterbatch Blue",Kg,300.00,ColorPlast
