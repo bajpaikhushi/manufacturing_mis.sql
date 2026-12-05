@@ -1,0 +1,11 @@
+Product_ID,Product_Name,Component_Type,Material_ID,Customer_ID,Standard_Cycle_Time_sec,Standard_Weight_g,Active_Status
+P001,"Microwave Inner Screen",Screen,RM001,C001,42.00,85.00,Active
+P002,"Microwave Control Panel",Panel,RM001,C002,38.00,72.00,Active
+P003,"Door Frame",Frame,RM002,C001,50.00,110.00,Active
+P004,"Display Housing",Housing,RM003,C003,45.00,65.00,Active
+P005,"Button Panel",Panel,RM001,C002,30.00,45.00,Active
+P006,"Waveguide Cover",Cover,RM002,C004,36.00,38.00,Active
+P007,"Door Handle",Handle,RM004,C005,48.00,55.00,Active
+P008,"Control Knob",Knob,RM001,C003,28.00,22.00,Active
+P009,"Vent Grille",Grille,RM002,C004,40.00,48.00,Active
+P010,"Display Bezel",Bezel,RM003,C005,35.00,58.00,Active
