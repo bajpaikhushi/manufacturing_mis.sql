@@ -1,0 +1,9 @@
+Machine_ID,Machine_Name,Machine_Type,Capacity_Ton,Standard_Hours_Per_Day,Active_Status
+M001,"Injection Machine 01","Injection Moulding",120.00,24.00,Active
+M002,"Injection Machine 02","Injection Moulding",150.00,24.00,Active
+M003,"Injection Machine 03","Injection Moulding",180.00,24.00,Active
+M004,"Injection Machine 04","Injection Moulding",220.00,24.00,Active
+M005,"Injection Machine 05","Injection Moulding",250.00,24.00,Active
+M006,"Injection Machine 06","Injection Moulding",160.00,24.00,Active
+M007,"Injection Machine 07","Injection Moulding",200.00,24.00,Active
+M008,"Injection Machine 08","Injection Moulding",300.00,24.00,Active
