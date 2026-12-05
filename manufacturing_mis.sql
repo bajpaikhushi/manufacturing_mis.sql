@@ -1,5 +1,16 @@
-CREATE DATABASE manufacturing_mis;
+-- =====================================================
+-- PROJECT: Manufacturing MIS & Production Performance Analysis
+-- DATABASE: manufacturing_mis
+-- TOOL: MySQL
+-- PURPOSE: Manufacturing Business Data Analysis
+-- =====================================================
+
+CREATE DATABASE IF NOT EXISTS manufacturing_mis;
+
+
 USE manufacturing_mis;
+
+
 CREATE TABLE Customer_Master (
     Customer_ID VARCHAR(10) PRIMARY KEY,
     Customer_Name VARCHAR(100),
@@ -19,6 +30,7 @@ CREATE TABLE Product_Master (
     Active_Status VARCHAR(20)
 );
 
+
 CREATE TABLE Machine_Master (
     Machine_ID VARCHAR(10) PRIMARY KEY,
     Machine_Name VARCHAR(100),
@@ -27,6 +39,7 @@ CREATE TABLE Machine_Master (
     Standard_Hours_Per_Day DECIMAL(10,2),
     Active_Status VARCHAR(20)
 );
+
 
 CREATE TABLE Material_Master (
     Material_ID VARCHAR(10) PRIMARY KEY,
@@ -43,6 +56,7 @@ CREATE TABLE Employee_Master (
     Department VARCHAR(50),
     Role VARCHAR(50)
 );
+
 
 CREATE TABLE Production (
     Production_ID VARCHAR(15) PRIMARY KEY,
@@ -132,14 +146,6 @@ CREATE TABLE manpower (
 );
 
 
-SHOW TABLES;
-SELECT * FROM orders;
-
-SHOW DATABASES;
-SELECT * FROM customer_master;
-
-DROP TABLE manpower;
-
 CREATE TABLE manpower (
     employee_id VARCHAR(20),
     date DATE,
@@ -148,6 +154,25 @@ CREATE TABLE manpower (
     attendance VARCHAR(20),
     overtime_hours DECIMAL(5,2)
 );
+
+-- =====================================================
+-- SECTION 1: DATABASE AND TABLE VERIFICATION
+-- =====================================================
+
+
+SHOW TABLES;
+
+SELECT * FROM orders;
+
+SHOW DATABASES;
+
+SELECT * FROM customer_master;
+
+
+
+-- =====================================================
+-- SECTION 2: BASIC BUSINESS ANALYSIS
+-- =====================================================
 
 SELECT COUNT(*) AS total_orders
 FROM orders;
@@ -159,7 +184,6 @@ SELECT Customer_ID, SUM(Order_Qty) AS Total_Order_Qty
 FROM Orders
 GROUP BY Customer_ID
 ORDER BY Total_Order_Qty DESC;
-
 
 SELECT 
     c.Customer_Name,
@@ -260,7 +284,12 @@ FROM Manpower
 GROUP BY Attendance;
 
 
+-- =====================================================
+-- SECTION 3: PRODUCTION PERFORMANCE ANALYSIS
+-- =====================================================
+
 USE manufacturing_mis;
+
 SELECT
     SUM(Target_Qty) AS Total_Target,
     SUM(Produced_Qty) AS Total_Produced,
@@ -275,3 +304,505 @@ SELECT
     AS Production_Shortfall
 
 FROM Production;
+
+
+-- =====================================================
+-- SECTION 4: ADVANCED PRODUCTION ANALYSIS
+-- =====================================================
+
+SELECT
+    CASE
+        WHEN Produced_Qty >= Target_Qty
+        THEN 'Target Achieved'
+        ELSE 'Below Target'
+    END AS Production_Status,
+
+    COUNT(*) AS Total_Records,
+
+    SUM(Target_Qty) AS Total_Target,
+
+    SUM(Produced_Qty) AS Total_Produced
+
+FROM Production
+
+GROUP BY Production_Status;
+
+SELECT
+    Machine_ID,
+    SUM(Target_Qty) AS Total_Target,
+    SUM(Produced_Qty) AS Total_Produced,
+
+    ROUND(
+        SUM(Produced_Qty) * 100.0 /
+        NULLIF(SUM(Target_Qty), 0),
+        2
+    ) AS Achievement_Percentage
+
+FROM Production
+
+GROUP BY Machine_ID
+
+ORDER BY Achievement_Percentage DESC;
+
+
+SELECT
+    Machine_ID,
+    ROUND(
+        SUM(Produced_Qty) * 100.0 /
+        NULLIF(SUM(Target_Qty), 0),
+        2
+    ) AS Achievement_Percentage
+
+FROM Production
+
+GROUP BY Machine_ID
+
+HAVING Achievement_Percentage < (
+    SELECT AVG(Machine_Achievement)
+    FROM (
+        SELECT
+            SUM(Produced_Qty) * 100.0 /
+            NULLIF(SUM(Target_Qty), 0) AS Machine_Achievement
+        FROM Production
+        GROUP BY Machine_ID
+    ) AS Machine_Summary
+)
+
+ORDER BY Achievement_Percentage ASC;
+
+
+SELECT
+    DATE_FORMAT(Date, '%Y-%m') AS Production_Month,
+
+    SUM(Target_Qty) AS Total_Target,
+
+    SUM(Produced_Qty) AS Total_Produced,
+
+    SUM(Good_Qty) AS Total_Good_Production,
+
+    SUM(Rejection_Qty) AS Total_Rejection,
+
+    ROUND(
+        SUM(Produced_Qty) * 100.0 /
+        NULLIF(SUM(Target_Qty), 0),
+        2
+    ) AS Achievement_Percentage
+
+FROM Production
+
+GROUP BY DATE_FORMAT(Date, '%Y-%m')
+
+ORDER BY Production_Month;
+
+SELECT
+    DATE_FORMAT(Date, '%Y-%m') AS Production_Month,
+
+    SUM(Produced_Qty) AS Total_Produced,
+
+    SUM(Rejection_Qty) AS Total_Rejection,
+
+    ROUND(
+        SUM(Rejection_Qty) * 100.0 /
+        NULLIF(SUM(Produced_Qty), 0),
+        2
+    ) AS Rejection_Percentage
+
+FROM Production
+
+GROUP BY DATE_FORMAT(Date, '%Y-%m')
+
+ORDER BY Rejection_Percentage DESC;
+
+
+SELECT
+    Defect_Type,
+    SUM(Rejection_Qty) AS Total_Rejection,
+
+    SUM(Scrap_Qty) AS Total_Scrap,
+
+    SUM(Rework_Qty) AS Total_Rework
+
+FROM Quality
+
+GROUP BY Defect_Type
+
+ORDER BY Total_Rejection DESC
+
+LIMIT 5;
+
+
+
+SELECT
+    Machine_ID,
+
+    SUM(Duration_Min) AS Total_Downtime_Minutes,
+
+    ROUND(SUM(Duration_Min) / 60, 2) AS Total_Downtime_Hours,
+
+    COUNT(*) AS Downtime_Incidents
+
+FROM Downtime
+
+GROUP BY Machine_ID
+
+ORDER BY Total_Downtime_Minutes DESC;
+
+SELECT
+    Downtime_Category,
+
+    COUNT(*) AS Total_Incidents,
+
+    SUM(Duration_Min) AS Total_Downtime_Minutes,
+
+    ROUND(SUM(Duration_Min) / 60, 2) AS Total_Downtime_Hours,
+
+    ROUND(
+        SUM(Duration_Min) * 100.0 /
+        (SELECT SUM(Duration_Min) FROM Downtime),
+        2
+    ) AS Downtime_Percentage
+
+FROM Downtime
+
+GROUP BY Downtime_Category
+
+ORDER BY Total_Downtime_Minutes DESC;
+
+SELECT
+    Material_ID,
+    Material_Name,
+    Closing_Stock_Kg,
+    Reorder_Level_Kg,
+
+    CASE
+        WHEN Closing_Stock_Kg < Reorder_Level_Kg
+        THEN 'Below Reorder Level'
+        ELSE 'Sufficient Stock'
+    END AS Stock_Status,
+
+    ROUND(
+        Reorder_Level_Kg - Closing_Stock_Kg,
+        2
+    ) AS Stock_Shortage_Kg
+
+FROM Inventory
+
+WHERE Date = (
+    SELECT MAX(Date)
+    FROM Inventory
+)
+
+ORDER BY Stock_Shortage_Kg DESC;
+
+SELECT
+    Material_ID,
+    Material_Name,
+
+    SUM(Consumed_Kg) AS Total_Consumption_Kg,
+
+    SUM(Received_Kg) AS Total_Received_Kg,
+
+    ROUND(
+        SUM(Consumed_Kg) * 100.0 /
+        NULLIF(SUM(Received_Kg), 0),
+        2
+    ) AS Consumption_Percentage
+
+FROM Inventory
+
+GROUP BY Material_ID, Material_Name
+
+ORDER BY Total_Consumption_Kg DESC;
+
+
+-- =====================================================
+-- SECTION 5: CUSTOMER AND ORDER ANALYSIS
+-- =====================================================
+
+
+SELECT
+    c.Customer_ID,
+    c.Customer_Name,
+    COUNT(o.Order_ID) AS Total_Orders,
+    SUM(o.Order_Qty) AS Total_Order_Quantity
+
+FROM Customer_Master c
+
+INNER JOIN Orders o
+    ON c.Customer_ID = o.Customer_ID
+
+GROUP BY
+    c.Customer_ID,
+    c.Customer_Name
+
+ORDER BY Total_Order_Quantity DESC;
+
+
+
+
+SELECT
+    o.Customer_ID,
+    c.Customer_Name,
+
+    SUM(o.Order_Qty) AS Total_Order_Qty,
+
+    SUM(COALESCE(d.Dispatched_Qty, 0)) AS Total_Dispatched_Qty,
+
+    SUM(o.Order_Qty) -
+    SUM(COALESCE(d.Dispatched_Qty, 0)) AS Pending_Qty,
+
+    ROUND(
+        SUM(COALESCE(d.Dispatched_Qty, 0)) * 100.0 /
+        NULLIF(SUM(o.Order_Qty), 0),
+        2
+    ) AS Fulfilment_Percentage
+
+FROM Orders o
+
+INNER JOIN Customer_Master c
+    ON o.Customer_ID = c.Customer_ID
+
+LEFT JOIN (
+    SELECT
+        Order_ID,
+        SUM(Dispatch_Qty) AS Dispatched_Qty
+    FROM Dispatch
+    GROUP BY Order_ID
+) d
+    ON o.Order_ID = d.Order_ID
+
+GROUP BY
+    o.Customer_ID,
+    c.Customer_Name
+
+ORDER BY Fulfilment_Percentage DESC;
+
+
+
+
+SELECT
+    SUM(o.Order_Qty) AS Total_Order_Qty,
+
+    SUM(COALESCE(d.Dispatched_Qty, 0))
+        AS Total_Dispatched_Qty,
+
+    SUM(o.Order_Qty) -
+    SUM(COALESCE(d.Dispatched_Qty, 0))
+        AS Total_Pending_Qty,
+
+    ROUND(
+        SUM(COALESCE(d.Dispatched_Qty, 0)) * 100.0 /
+        NULLIF(SUM(o.Order_Qty), 0),
+        2
+    ) AS Overall_Fulfilment_Percentage
+
+FROM Orders o
+
+LEFT JOIN (
+    SELECT
+        Order_ID,
+        SUM(Dispatch_Qty) AS Dispatched_Qty
+    FROM Dispatch
+    GROUP BY Order_ID
+) d
+    ON o.Order_ID = d.Order_ID;
+    
+   
+   
+-- =====================================================
+-- SECTION 6: WORKFORCE ANALYSIS
+-- =====================================================
+   
+   SELECT
+    department,
+
+    COUNT(*) AS Total_Records,
+
+    SUM(
+        CASE
+            WHEN attendance = 'Present' THEN 1
+            ELSE 0
+        END
+    ) AS Present_Days,
+
+    SUM(
+        CASE
+            WHEN attendance = 'Absent' THEN 1
+            ELSE 0
+        END
+    ) AS Absent_Days,
+
+    ROUND(
+        SUM(
+            CASE
+                WHEN attendance = 'Present' THEN 1
+                ELSE 0
+            END
+        ) * 100.0 / COUNT(*),
+        2
+    ) AS Attendance_Percentage
+
+FROM manpower
+
+GROUP BY department
+
+ORDER BY Attendance_Percentage DESC;
+
+
+
+SELECT
+    department,
+
+    COUNT(*) AS Total_Records,
+
+    ROUND(SUM(overtime_hours), 2)
+        AS Total_Overtime_Hours,
+
+    ROUND(AVG(overtime_hours), 2)
+        AS Average_Overtime_Hours,
+
+    COUNT(
+        CASE
+            WHEN overtime_hours > 0 THEN 1
+        END
+    ) AS Overtime_Records
+
+FROM manpower
+
+GROUP BY department
+
+ORDER BY Total_Overtime_Hours DESC;
+
+
+-- =====================================================
+-- SECTION 7: WINDOW FUNCTIONS AND CTE
+-- =====================================================
+
+SELECT
+    Machine_ID,
+
+    SUM(Target_Qty) AS Total_Target,
+
+    SUM(Produced_Qty) AS Total_Produced,
+
+    ROUND(
+        SUM(Produced_Qty) * 100.0 /
+        NULLIF(SUM(Target_Qty), 0),
+        2
+    ) AS Achievement_Percentage,
+
+    RANK() OVER (
+        ORDER BY SUM(Produced_Qty) DESC
+    ) AS Production_Rank
+
+FROM Production
+
+GROUP BY Machine_ID;
+
+WITH Monthly_Production AS (
+    SELECT
+        DATE_FORMAT(Date, '%Y-%m') AS Production_Month,
+
+        SUM(Target_Qty) AS Total_Target,
+
+        SUM(Produced_Qty) AS Total_Produced,
+
+        SUM(Good_Qty) AS Total_Good,
+
+        SUM(Rejection_Qty) AS Total_Rejection
+
+    FROM Production
+
+    GROUP BY DATE_FORMAT(Date, '%Y-%m')
+)
+
+SELECT
+    Production_Month,
+    Total_Target,
+    Total_Produced,
+    Total_Good,
+    Total_Rejection,
+
+    ROUND(
+        Total_Produced * 100.0 /
+        NULLIF(Total_Target, 0),
+        2
+    ) AS Achievement_Percentage
+
+FROM Monthly_Production
+
+ORDER BY Achievement_Percentage DESC;
+
+
+
+-- =====================================================
+-- SECTION 8: FINAL MANUFACTURING KPI SUMMARY
+-- =====================================================
+
+
+SELECT
+    (SELECT COUNT(*)
+     FROM Production) AS Production_Records,
+
+    (SELECT SUM(Target_Qty)
+     FROM Production) AS Total_Target,
+
+    (SELECT SUM(Produced_Qty)
+     FROM Production) AS Total_Produced,
+
+    (SELECT SUM(Good_Qty)
+     FROM Production) AS Total_Good_Production,
+
+    (SELECT SUM(Rejection_Qty)
+     FROM Production) AS Total_Rejection,
+
+    (SELECT ROUND(
+        SUM(Good_Qty) * 100.0 /
+        NULLIF(SUM(Produced_Qty), 0), 2)
+     FROM Production) AS Good_Production_Percentage,
+
+    (SELECT ROUND(
+        SUM(Produced_Qty) * 100.0 /
+        NULLIF(SUM(Target_Qty), 0), 2)
+     FROM Production) AS Target_Achievement_Percentage,
+
+    (SELECT ROUND(SUM(Duration_Min) / 60, 2)
+     FROM Downtime) AS Total_Downtime_Hours,
+
+    (SELECT SUM(Consumed_Kg)
+     FROM Inventory) AS Total_Material_Consumption_Kg,
+
+    (SELECT SUM(Order_Qty)
+     FROM Orders) AS Total_Order_Quantity,
+
+    (SELECT SUM(Dispatch_Qty)
+     FROM Dispatch) AS Total_Dispatched_Quantity,
+
+    (SELECT ROUND(
+        SUM(Dispatch_Qty) * 100.0 /
+        NULLIF((SELECT SUM(Order_Qty) FROM Orders), 0),
+        2)
+     FROM Dispatch) AS Order_Fulfilment_Percentage;
+     
+     
+     
+ -- =====================================================
+-- SECTION 9: DATA IMPORT INFORMATION
+-- =====================================================
+
+-- Data was imported into MySQL tables using
+-- MySQL Workbench Table Data Import Wizard.
+--
+-- CSV files included:
+-- Customer_Master
+-- Product_Master
+-- Machine_Master
+-- Material_Master
+-- Employee_Master
+-- Production
+-- Quality
+-- Downtime
+-- Inventory
+-- Orders
+-- Dispatch
+-- Manpower    
